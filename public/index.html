@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EAAKit — EAA & WCAG 2.2 AA audit studio</title>
+  <style>
+    :root {
+      --bg: #10161f;
+      --panel: #182230;
+      --ink: #f4efe4;
+      --muted: #b7c2d0;
+      --line: #2c3b4e;
+      --gold: #e0b15a;
+      --good: #7dcea0;
+      --bad: #f0a0a0;
+      --focus: #8ec5ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 16px/1.5 "Segoe UI", "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #1d3350 0%, transparent 55%),
+        var(--bg);
+      color: var(--ink);
+    }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    header.app {
+      display: flex; justify-content: space-between; gap: 16px; align-items: end;
+      padding: 28px 32px 12px; border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0; font-size: 1.8rem; letter-spacing: .02em; }
+    header p { margin: 6px 0 0; color: var(--muted); max-width: 52ch; }
+    .layout { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 20px; padding: 20px 32px 40px; }
+    form, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    label { display: block; font-size: .85rem; color: var(--muted); margin: 12px 0 6px; }
+    input, select, button, textarea {
+      width: 100%; border-radius: 10px; border: 1px solid var(--line);
+      background: #101925; color: var(--ink); padding: 10px 12px; font: inherit;
+    }
+    button { cursor: pointer; background: var(--gold); color: #1a1408; font-weight: 700; border: 0; margin-top: 16px; }
+    button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: .55; cursor: wait; }
+    .status { margin-top: 12px; min-height: 1.5em; color: var(--muted); }
+    .status.running { color: var(--gold); }
+    .status.failure { color: var(--bad); }
+    .status.success { color: var(--good); }
+    .empty, .idle-copy { color: var(--muted); }
+    .scoregrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .scoregrid div { background: #101925; border-radius: 12px; padding: 12px; }
+    .scoregrid strong { display: block; font-size: 1.6rem; }
+    .verdict { font-size: 1.1rem; margin: 12px 0; }
+    .group { margin-top: 18px; }
+    .finding { border-top: 1px solid var(--line); padding: 10px 0; }
+    .finding h3 { margin: 0 0 4px; font-size: 1rem; }
+    .finding p, .finding code { color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .toolbar button { width: auto; margin: 0; padding: 8px 12px; }
+    iframe { width: 100%; min-height: 420px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    textarea { min-height: 180px; font-family: ui-monospace, Menlo, monospace; font-size: .85rem; }
+    @media (max-width: 900px) {
+      .layout, .scoregrid { grid-template-columns: 1fr; }
+      header.app, .layout { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app">
+    <div>
+      <h1>EAAKit</h1>
+      <p>Local-first European Accessibility Act evidence studio. Audit a URL or static directory, then export a white-label report and EU Accessibility Statement.</p>
+    </div>
+    <p id="health">Checking local API…</p>
+  </header>
+  <div class="layout">
+    <form id="audit-form">
+      <label for="target">URL or local static directory</label>
+      <input id="target" name="target" required placeholder="https://localhost:3000 or ./dist" />
+      <label for="brand">Agency / brand</label>
+      <input id="brand" name="brand" value="Northshore Digital" />
+      <label for="client">Client</label>
+      <input id="client" name="client" value="Client Company" />
+      <label for="contactEmail">Contact email</label>
+      <input id="contactEmail" name="contactEmail" type="email" value="accessibility@client.example" />
+      <label for="jurisdiction">Jurisdiction</label>
+      <input id="jurisdiction" name="jurisdiction" value="EU" />
+      <label for="lang">Language</label>
+      <select id="lang" name="lang">
+        <option value="en">English</option>
+        <option value="zh">中文</option>
+        <option value="bilingual">Bilingual</option>
+      </select>
+      <button id="run" type="submit">Run EAA audit</button>
+      <p id="status" class="status idle" role="status">Idle — waiting for a target.</p>
+    </form>
+    <main class="panel" id="results" aria-live="polite">
+      <div id="idle" class="idle-copy">
+        <h2>Ready when you are</h2>
+        <p>Enter a localhost, staging, live URL, or a folder of static files. EAAKit runs axe-core WCAG 2.2 AA checks plus five dynamic interaction audits, then prepares print-ready evidence.</p>
+      </div>
+      <div id="running" hidden>
+        <h2>Audit running</h2>
+        <p>Launching Chromium, capturing desktop and mobile evidence, and walking keyboard interactions…</p>
+      </div>
+      <div id="failure" hidden>
+        <h2>Audit failed</h2>
+        <p id="failure-text"></p>
+      </div>
+      <div id="success" hidden>
+        <h2>Findings</h2>
+        <p class="verdict" id="verdict"></p>
+        <div class="scoregrid" id="scores"></div>
+        <div id="empty-findings" class="empty" hidden>No static or dynamic findings. This target currently looks conformant on the automated checks.</div>
+        <div id="groups"></div>
+        <div class="toolbar">
+          <button type="button" class="secondary" id="print-report">Preview & print PDF report</button>
+          <button type="button" class="secondary" id="copy-statement">Copy statement</button>
+          <button type="button" class="secondary" id="download-statement">Download statement HTML</button>
+        </div>
+        <iframe id="report-frame" title="EAA Compliance Evidence Report preview"></iframe>
+        <label for="statement">EU Accessibility Statement draft</label>
+        <textarea id="statement" readonly></textarea>
+      </div>
+    </main>
+  </div>
+  <script>
+    const form = document.getElementById("audit-form");
+    const statusEl = document.getElementById("status");
+    const runBtn = document.getElementById("run");
+    const panels = {
+      idle: document.getElementById("idle"),
+      running: document.getElementById("running"),
+      failure: document.getElementById("failure"),
+      success: document.getElementById("success"),
+    };
+    let latest = null;
+
+    function show(state) {
+      for (const [key, el] of Object.entries(panels)) el.hidden = key !== state;
+      statusEl.className = "status " + state;
+    }
+
+    function groupFindings(findings) {
+      const groups = new Map();
+      for (const finding of findings) {
+        const key = finding.criterion || "WCAG 2.2 AA";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(finding);
+      }
+      return groups;
+    }
+
+    function renderSuccess(payload) {
+      latest = payload;
+      const result = payload.result;
+      document.getElementById("verdict").textContent = result.verdict + " · " + result.statementStatus;
+      document.getElementById("scores").innerHTML = [
+        ["Static", result.scorecard.staticScore],
+        ["Dynamic", result.scorecard.dynamicScore],
+        ["Overall", result.scorecard.overallScore],
+      ].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
+
+      const findings = [...result.staticFindings, ...result.dynamicFindings];
+      document.getElementById("empty-findings").hidden = findings.length > 0;
+      const groupsEl = document.getElementById("groups");
+      groupsEl.innerHTML = "";
+      for (const [criterion, items] of groupFindings(findings)) {
+        const section = document.createElement("section");
+        section.className = "group";
+        section.innerHTML = `<h3>${criterion}</h3>` + items.map((finding) => `
+          <article class="finding">
+            <h3>${finding.title}</h3>
+            <p>${finding.impact} · ${finding.engine} · <code>${finding.selector}</code></p>
+            <p>${finding.remediation}</p>
+          </article>`).join("");
+        groupsEl.appendChild(section);
+      }
+      const frame = document.getElementById("report-frame");
+      frame.srcdoc = payload.reportHtml;
+      document.getElementById("statement").value = payload.statementMarkdown;
+      show("success");
+      statusEl.textContent = "Success — evidence report and statement are ready.";
+    }
+
+    fetch("/api/health").then((r) => r.json()).then((data) => {
+      document.getElementById("health").textContent = data.ok ? "Local API connected" : "API unavailable";
+    }).catch(() => {
+      document.getElementById("health").textContent = "API unavailable";
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form).entries());
+      runBtn.disabled = true;
+      show("running");
+      statusEl.textContent = "Running — static and dynamic audits in progress.";
+      try {
+        const response = await fetch("/api/audit", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            target: data.target,
+            brand: data.brand,
+            client: data.client,
+            contactEmail: data.contactEmail,
+            jurisdiction: data.jurisdiction,
+            lang: data.lang,
+          }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Audit failed");
+        renderSuccess(payload);
+        document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (error) {
+        show("failure");
+        document.getElementById("failure-text").textContent = error.message;
+        statusEl.textContent = "Failure — " + error.message;
+        document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("print-report").addEventListener("click", () => {
+      const win = window.open("/api/report", "_blank");
+      if (win) win.addEventListener("load", () => win.print());
+    });
+    document.getElementById("copy-statement").addEventListener("click", async () => {
+      if (!latest) return;
+      await navigator.clipboard.writeText(latest.statementMarkdown);
+      statusEl.textContent = "Statement copied to the clipboard.";
+    });
+    document.getElementById("download-statement").addEventListener("click", () => {
+      if (!latest) return;
+      const blob = new Blob([latest.statementHtml], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "accessibility-statement.html";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

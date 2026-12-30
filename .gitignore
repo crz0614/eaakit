@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.eaakit/
+eaakit-out/
+*.log
+.DS_Store
+playwright-report/
+test-results/
+tmp/

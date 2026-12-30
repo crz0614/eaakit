@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Nonconformant fixture</title>
+  <style>
+    body { margin: 24px; background: #ffffff; color: #c8c8c8; font-family: sans-serif; }
+    h1 { color: #cfcfcf; }
+    .ghost {
+      opacity: 0;
+      position: absolute;
+      left: 24px;
+      top: 120px;
+    }
+    .row { display: flex; gap: 4px; align-items: center; margin: 24px 0; }
+    .tiny {
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      border: 0;
+      background: #333;
+      color: #fff;
+    }
+    .near {
+      width: 44px;
+      height: 44px;
+    }
+    .spin {
+      width: 36px;
+      height: 36px;
+      background: #9b1c1c;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    button, a { font: inherit; }
+  </style>
+</head>
+<body>
+  <h1>Broken checkout</h1>
+  <p>Low contrast promotional copy that fails WCAG AA.</p>
+  <img src="product.png" width="120" height="80" />
+  <button class="ghost" id="ghost-btn">Invisible checkout</button>
+  <div class="row">
+    <button class="tiny" id="tiny-btn" aria-label="Add">+</button>
+    <button class="near" id="near-btn">Add to cart</button>
+  </div>
+  <div id="trap">
+    <button id="trap-a" type="button">Trap A</button>
+    <button id="trap-b" type="button">Trap B</button>
+  </div>
+  <p><a href="#after">Continue shopping</a></p>
+  <div class="spin" id="spinner" aria-hidden="true"></div>
+  <p id="after">Footer</p>
+  <script>
+    const trap = document.getElementById("trap");
+    const buttons = [...trap.querySelectorAll("button")];
+    trap.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab") return;
+      event.preventDefault();
+      const index = buttons.indexOf(document.activeElement);
+      const next = event.shiftKey
+        ? (index - 1 + buttons.length) % buttons.length
+        : (index + 1) % buttons.length;
+      buttons[Math.max(next, 0)].focus();
+    });
+  </script>
+</body>
+</html>

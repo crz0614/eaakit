@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conformant fixture shop</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0;
+      font: 18px/1.5 Georgia, serif;
+      background: #ffffff;
+      color: #1b1b1b;
+    }
+    header, main, footer { padding: 24px; }
+    a { color: #0b3a67; }
+    button, .btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 10px 16px;
+      font: inherit;
+      background: #0b3a67;
+      color: #ffffff;
+      border: 0;
+      border-radius: 8px;
+    }
+    :focus-visible {
+      outline: 3px solid #0b57d0;
+      outline-offset: 3px;
+    }
+    .pulse { width: 24px; height: 24px; background: #0b3a67; }
+    @media (prefers-reduced-motion: no-preference) {
+      .pulse { animation: pulse 1.2s ease-in-out infinite; }
+    }
+    @keyframes pulse { 50% { transform: scale(1.08); } }
+    dialog { border: 1px solid #1b1b1b; padding: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <p><a href="#main">Skip to content</a></p>
+    <h1>Conformant shop</h1>
+  </header>
+  <main id="main">
+    <p>Every control on this page is labelled, reachable, and large enough to activate.</p>
+    <p>
+      <img src="product.svg" width="120" height="80" alt="Blue canvas tote bag" />
+    </p>
+    <p>
+      <button type="button" id="open-dialog">Open delivery notes</button>
+      <button type="button" id="add">Add to cart</button>
+    </p>
+    <p><a href="#footer">Read shipping policy</a></p>
+    <div class="pulse" aria-hidden="true"></div>
+    <dialog id="notes">
+      <p>Orders ship within two working days.</p>
+      <button type="button" id="close-dialog">Close</button>
+    </dialog>
+  </main>
+  <footer id="footer">
+    <p>Contact accessibility@example.eu</p>
+  </footer>
+  <script>
+    const dialog = document.getElementById("notes");
+    const openBtn = document.getElementById("open-dialog");
+    const closeBtn = document.getElementById("close-dialog");
+    openBtn.addEventListener("click", () => dialog.showModal());
+    closeBtn.addEventListener("click", () => {
+      dialog.close();
+      openBtn.focus();
+    });
+    dialog.addEventListener("close", () => openBtn.focus());
+  </script>
+</body>
+</html>
